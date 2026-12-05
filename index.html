@@ -554,15 +554,18 @@
     /* Colour key beneath the map: a row of tiny event/practice swatches per
        kingdom. Hover, tap, or focus a square to read what it means. */
     .map-legend {
-      display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap;
-      margin: 0.45rem 0 0.2rem; font-size: 0.78rem; color: var(--blue);
+      margin: 0.6rem 0 1rem; font-size: 0.85rem; color: var(--blue);
     }
-    .map-legend .legend-title { font-weight: 700; letter-spacing: 0.04em; }
-    .legend-swatches { display: flex; flex-wrap: wrap; gap: 5px; }
-    .legend-pair { display: flex; gap: 1px; }
+    /* The row of swatches stretches to the full width of the map + sidebar. */
+    .legend-swatches { display: flex; gap: 6px; width: 100%; }
+    .legend-pair { display: flex; gap: 2px; flex: 1 1 0; min-width: 0; }
     .legend-swatch {
-      width: 13px; height: 13px; border-radius: 2px; cursor: pointer;
+      flex: 1 1 0; height: 24px; border-radius: 3px; cursor: pointer;
       border: 1px solid rgba(0,0,0,0.18);
+    }
+    .legend-caption {
+      display: flex; align-items: center; flex-wrap: wrap; gap: 0.5rem;
+      margin-top: 0.4rem;
     }
     .legend-swatch:hover, .legend-swatch:focus {
       outline: 2px solid var(--blue); outline-offset: 1px;
@@ -576,26 +579,30 @@
     }
     .legend-clear:hover { background: var(--blue); color: #fff; border-color: var(--blue); }
     .legend-readout { font-style: italic; color: #555; }
-    /* Row under the key: major-events toggle, "Near me", distance filter. */
-    .map-tools {
-      display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem;
-      margin: 0.1rem 0 0.4rem; font-size: 0.78rem; color: var(--blue);
+    /* "Find my location" + distance filter, to the right of the date filter;
+       sized to match the date boxes. */
+    .near-me-btn {
+      font-family: 'EB Garamond', Georgia, serif; font-size: 0.9rem; cursor: pointer;
+      padding: 0.4rem 1.1rem;
+      border: 1.5px solid var(--sky-blue); border-radius: 999px;
+      background: rgba(255,253,247,0.85); color: var(--blue);
     }
-    .map-tools[hidden], .near-me-radius[hidden] { display: none; }
-    .big-toggle {
-      font: inherit; font-size: 0.78rem; cursor: pointer;
-      padding: 2px 10px;
-      border: 1px solid var(--sky-blue); border-radius: 10px;
-      background: #fff; color: var(--blue);
+    .near-me-btn:hover { border-color: var(--blue); }
+    .near-me-btn[aria-pressed="true"] { background: var(--blue); color: #fff; border-color: var(--blue); }
+    .near-me-radius {
+      display: flex; align-items: center; gap: 0.4rem;
+      font-family: 'EB Garamond', Georgia, serif; font-size: 0.85rem; color: var(--blue);
     }
-    .big-toggle:hover { border-color: var(--blue); }
-    .big-toggle[aria-pressed="true"] { background: var(--blue); color: #fff; border-color: var(--blue); }
+    .near-me-radius[hidden] { display: none; }
     .near-me-radius select {
-      font: inherit; font-size: 0.78rem; color: var(--blue);
-      border: 1px solid var(--sky-blue); border-radius: 10px; padding: 1px 6px; background: #fff;
+      font: inherit; color: var(--blue);
+      border: 1.5px solid var(--sky-blue); border-radius: 6px; padding: 0.3rem 0.5rem;
+      background: rgba(255,253,247,0.85);
     }
-    .near-me-status { font-style: italic; color: #555; }
-    /* Full-screen toggle sits at the right end of the colour-key row. */
+    .near-me-status { font-style: italic; color: #555; font-size: 0.85rem; margin: -0.4rem 0 0.8rem; }
+    .near-me-status:empty { display: none; }
+    /* Full-screen toggle sits at the right end of the date row, above the
+       map's top-right corner. */
     .fullscreen-btn {
       margin-left: auto; font: inherit; font-size: 0.74rem; cursor: pointer;
       border: 1px solid var(--sky-blue); border-radius: 6px;
@@ -679,6 +686,13 @@
   <div class="search-note" id="search-note" role="status" aria-live="polite" hidden></div>
 
   <div class="filter-checks">
+    <!-- Wars (wars.csv) show only while this is ticked; other major events
+         (Known World, 4+ calendar cross-listings) show if this OR their own
+         calendar's box (Kingdom / Local) is ticked. -->
+    <label class="check-label">
+      <input type="checkbox" id="chk-wars" checked />
+      Interkingdom &amp; Wars
+    </label>
     <label class="check-label">
       <input type="checkbox" id="chk-kingdom" checked />
       <span class="dot" id="dot-kingdom" style="background:#1e3a8a"></span>
@@ -687,7 +701,7 @@
     <label class="check-label">
       <input type="checkbox" id="chk-baronial" checked />
       <span class="dot" style="background:#2255aa"></span>
-      Baronial (Practices)
+      Local (Practices)
     </label>
     <label class="check-label">
       <input type="checkbox" id="chk-placeholders" />
@@ -710,7 +724,23 @@
     <button type="button" class="date-reset" id="date-reset"
             title="Reset to today through six months out">Reset</button>
     <span class="date-range-note" id="date-range-note" aria-live="polite"></span>
+    <!-- Near me: the BROWSER supplies the position (with the visitor's
+         permission); nothing is sent to any service, and it isn't stored. -->
+    <button type="button" id="near-me" class="near-me-btn" aria-pressed="false">Find my location</button>
+    <label class="near-me-radius" id="near-me-radius-wrap" hidden>Show events
+      <select id="near-me-radius">
+        <option value="">anywhere</option>
+        <option value="50">within 50 miles</option>
+        <option value="100">within 100 miles</option>
+        <option value="200">within 200 miles</option>
+        <option value="300">within 300 miles</option>
+        <option value="400">within 400 miles</option>
+        <option value="500">within 500 miles</option>
+      </select>
+    </label>
+    <button type="button" id="fullscreen-btn" class="fullscreen-btn" title="Expand the map and event list to fill your screen">⛶ Full screen</button>
   </div>
+  <div class="near-me-status" id="near-me-status" aria-live="polite"></div>
 
   <!-- Map + sidebar -->
   <div class="map-area">
@@ -734,33 +764,14 @@
 
   <!-- Colour key: a row of per-kingdom event/practice swatches (filled by JS) -->
   <div class="map-legend" aria-label="Map colour key">
-    <span class="legend-title">Key</span>
-    <span class="legend-swatches" id="legend-swatches"></span>
-    <span class="legend-readout" id="legend-readout" aria-live="polite">Hover for meanings. Click to filter.</span>
-    <button type="button" id="fullscreen-btn" class="fullscreen-btn" title="Expand the map and event list to fill your screen">⛶ Full screen</button>
-  </div>
-  <!-- Major-events toggle: overrides the Kingdom/Baronial checkboxes while on. -->
-  <div class="map-tools">
-    <button type="button" id="big-toggle" class="big-toggle" aria-pressed="false">Click to filter for only major events &amp; wars (displayed with a larger pin)</button>
-    <!-- Near me: the BROWSER supplies the position (with the visitor's
-         permission); nothing is sent to any service, and it isn't stored. -->
-    <button type="button" id="near-me" class="big-toggle" aria-pressed="false">Find my location</button>
-    <label class="near-me-radius" id="near-me-radius-wrap" hidden>Show events
-      <select id="near-me-radius">
-        <option value="">anywhere</option>
-        <option value="50">within 50 miles</option>
-        <option value="100">within 100 miles</option>
-        <option value="200">within 200 miles</option>
-        <option value="300">within 300 miles</option>
-        <option value="400">within 400 miles</option>
-        <option value="500">within 500 miles</option>
-      </select>
-    </label>
-    <span class="near-me-status" id="near-me-status" aria-live="polite"></span>
+    <div class="legend-swatches" id="legend-swatches"></div>
+    <div class="legend-caption" id="legend-caption">
+      <span class="legend-readout" id="legend-readout" aria-live="polite">Kingdoms are colour-coded, with one colour for practices and a bolder colour for events. Hover for meaning. Click to filter.</span>
+    </div>
   </div>
 
   <section class="prose-section">
-    <p>EventScout automatically imports events from the calendars of various local groups so that you can see all the events in one place. It only contains the public information available on those public calendars, and we are not responsible for errors we import from those calendars. This map is not comprehensive. Please visit the webpages of the group hosting the event for accurate, up-to-date information. This map is maintained by Forannán Glórach and Ricardo Pesci.</p>
+    <p>EventScout automatically imports events from the calendars of various local groups so that you can see all the events in one place. It only contains the public information available on those public calendars, and we are not responsible for errors we import from those calendars. This map is not comprehensive, and pins may be placed in approximate locations (eg. in the center of a city or region if we cannot find the exact address). Please visit the webpages of the group hosting the event for accurate, up-to-date information. This map is maintained by Forannán Glórach and Ricardo Pesci.</p>
   </section>
 
 </main>
@@ -1901,6 +1912,24 @@ function isBigEvent(ev) {
   return !!ev.war_host || !!ev._crossListed || KNOWN_WORLD_RE.test(ev.title || '');
 }
 
+// The wars in wars.csv (Pennsic, Gulf Wars…) are the only events that follow
+// the "Interkingdom & Wars" box alone. war_host can't tell them apart: it marks
+// ANY 5+ day kingdom event with "war" in its title (e.g. Potrero War). The
+// pipeline always pins a wars.csv war at that row's own lat/lng, so an event
+// with a war pin sitting on one of those spots is a wars.csv war.
+function markWarsCsvEvents(rows) {
+  const spots = rows
+    .filter(r => (r.name || '').trim() && !r.name.trim().startsWith('#'))
+    .map(r => [parseFloat(r.lat), parseFloat(r.lng)])
+    .filter(([la, lo]) => !isNaN(la) && !isNaN(lo));
+  allEvents.forEach(ev => {
+    if (!ev.war_host && ev.dates_approximate !== 'True') return;
+    const la = parseFloat(ev.lat), lo = parseFloat(ev.lng);
+    if (spots.some(([a, b]) => Math.abs(a - la) < 1e-4 && Math.abs(b - lo) < 1e-4))
+      ev._warsCsv = true;
+  });
+}
+
 // Big cross-listing pins: an event posted to BIG_PIN_MIN_CALENDARS+ separate
 // calendars renders oversized (like a war), coloured by its hosting kingdom. The
 // same event geocodes a few km apart across calendars, so group by proximity +
@@ -1948,7 +1977,6 @@ function crossListedGroups(events) {
   });
   return out;
 }
-let bigOnlyActive = false;   // the "major events & wars" toggle under the key
 
 // ── Near me ───────────────────────────────────────────────────────
 // The visitor's position comes from the browser (navigator.geolocation, with
@@ -2031,7 +2059,7 @@ const HIDDEN_REASON_TEXT = {
   distance: () => `you filtered for events near your location`,
   view:     () => `the map only displays events in the locations you can see (try zooming out or panning)`,
   zoom:     () => `local online meetings don't show while zoomed-out`,
-  major:    () => `you are filtering for bigger events`,
+  wars:     () => `you are filtering out interkingdom events & wars`,
   kingdom:  () => `you are filtering out events from kingdom calendars`,
   baronial: () => `you are filtering out events from local-group calendars`,
   virtual:  () => `you are filtering out online/virtual events`,
@@ -2082,7 +2110,7 @@ function currentSearch() {
 
 function applyFilters() {
   const query       = document.getElementById('search-input').value.toLowerCase().trim();
-  const bigOnly     = bigOnlyActive;
+  const showWars    = document.getElementById('chk-wars').checked;
   const showKingdom = document.getElementById('chk-kingdom').checked;
   const showBaronial= document.getElementById('chk-baronial').checked;
   const wantInPerson = showInPerson(), wantOnline = showOnline();
@@ -2116,13 +2144,19 @@ function applyFilters() {
     // Hardcoded practices have no date and always pass (see inDateWindow).
     if (!inDateWindow(ev)) why.push('date');
     if (legendColors.size && !legendColors.has(eventColor(ev).toLowerCase())) why.push('colour');
-    if (bigOnly && !isBigEvent(ev)) why.push('major');
     // The "In-person" / "Online" checkboxes.
     if (ev.is_virtual === 'True') { if (!wantOnline) why.push('virtual'); }
     else if (!wantInPerson) why.push('inperson');
-    // The major-events toggle is its own selection: it overrides these.
-    if (!bigOnly && ev.calendar_type === 'kingdom'  && !showKingdom)  why.push('kingdom');
-    if (!bigOnly && ev.calendar_type === 'baronial' && !showBaronial) why.push('baronial');
+    // "Interkingdom & Wars" / "Kingdom (Events)" / "Local (Practices)". Wars
+    // in wars.csv follow only the first box. Other major events (other wars,
+    // Known World, 4+ calendar cross-listings) show if EITHER that box or
+    // their own calendar's box is ticked — when unsure, show more.
+    if (ev._warsCsv) {
+      if (!showWars) why.push('wars');
+    } else if (!(showWars && isBigEvent(ev))) {
+      if (ev.calendar_type === 'kingdom'  && !showKingdom)  why.push('kingdom');
+      if (ev.calendar_type === 'baronial' && !showBaronial) why.push('baronial');
+    }
     return why;
   };
 
@@ -2621,10 +2655,11 @@ Promise.all([
     // practices for groups whose schedule is only a static webpage come from
     // hardcoded_events.csv. Both are optional — a missing file just renders less.
     const opt = name => fetch(name).then(r => r.ok ? r.text() : '', () => '');
-    return Promise.all([opt('locals.csv'), opt('hardcoded_events.csv')]);
+    return Promise.all([opt('locals.csv'), opt('hardcoded_events.csv'), opt('wars.csv')]);
   })
-  .then(([pinsText, hardText]) => {
+  .then(([pinsText, hardText, warsText]) => {
     if (pinsText) groupPins = parseCSV(pinsText);
+    if (warsText) markWarsCsvEvents(parseCSV(warsText));
     // Build source→website + source→kingdom lookups from locals.csv so an event
     // whose source is "Barony of X" can fall back to that barony's official site
     // and be coloured as a muted version of its kingdom's colour.
@@ -2731,14 +2766,27 @@ function buildLegend() {
 
   // The legend doubles as a filter: hovering a swatch previews only that colour's
   // events; clicking toggles it into a sticky multi-select; "Show all" clears it.
-  const baseReadout = 'Hover for meanings. Click to filter.';
+  const baseReadout = readout.textContent;   // the caption written in the HTML
   let clearChip;
+  // Name what the picked squares show, in key order, e.g. "AEthelmearc events,
+  // Atlantia events and practices, and Meridies practices".
+  const listAnd = items => items.length <= 2 ? items.join(' and ')
+    : `${items.slice(0, -1).join(', ')}, and ${items[items.length - 1]}`;
+  const describePicked = () => {
+    const byKingdom = new Map();   // short name -> ['events'?, 'practices'?]
+    wrap.querySelectorAll('.legend-swatch').forEach(el => {
+      if (!legendFilter.has(el.dataset.color)) return;
+      if (!byKingdom.has(el.dataset.kingdom)) byKingdom.set(el.dataset.kingdom, []);
+      byKingdom.get(el.dataset.kingdom).push(el.dataset.kind);
+    });
+    return listAnd([...byKingdom].map(([k, kinds]) => `${k} ${kinds.join(' and ')}`));
+  };
   const syncActive = () => {
     wrap.querySelectorAll('.legend-swatch').forEach(el =>
       el.classList.toggle('active', legendFilter.has(el.dataset.color)));
     if (clearChip) clearChip.style.display = legendFilter.size ? '' : 'none';
     readout.textContent = legendFilter.size
-      ? `Showing ${legendFilter.size} selected colour${legendFilter.size > 1 ? 's' : ''} — click a square to toggle, or “Show all”.`
+      ? `Showing ${describePicked()} - click a square to toggle, or show all`
       : baseReadout;
   };
 
@@ -2754,6 +2802,8 @@ function buildLegend() {
         sw.style.background = color;
         const label = `${short} (${kind})`;
         sw.dataset.color = String(color).toLowerCase();
+        sw.dataset.kingdom = short;
+        sw.dataset.kind = kind;
         sw.title = `Filter to ${label}`;
         sw.tabIndex = 0;
         sw.setAttribute('role', 'button');
@@ -2789,7 +2839,7 @@ function buildLegend() {
   clearChip.addEventListener('click', () => {
     legendFilter.clear(); legendHover = null; syncActive(); applyFilters();
   });
-  wrap.appendChild(clearChip);
+  document.getElementById('legend-caption').appendChild(clearChip);
   syncActive();
 }
 
@@ -2809,11 +2859,7 @@ document.getElementById('near-me-radius').addEventListener('change', e => {
   if (radiusCircle) map.fitBounds(radiusCircle.getBounds());
   applyFilters();
 });
-document.getElementById('big-toggle').addEventListener('click', e => {
-  bigOnlyActive = !bigOnlyActive;
-  e.currentTarget.setAttribute('aria-pressed', String(bigOnlyActive));
-  applyFilters();
-});
+document.getElementById('chk-wars').addEventListener('change', applyFilters);
 document.getElementById('chk-placeholders').addEventListener('change', applyFilters);
 document.getElementById('chk-aggregate').addEventListener('change', applyFilters);
 

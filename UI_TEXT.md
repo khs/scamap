@@ -26,7 +26,7 @@ These were drafted by Claude in recent work sessions.
 | A14 | …reason | N by your “Near me” distance | you filtered for events near your location |
 | A15 | …reason | N outside the current map view | the map only displays events in the locations you can see (try zooming out or panning) |
 | A16 | …reason | N local online meeting(s) that show when you zoom in near the group | local online meetings don't show while zoomed-out |
-| A17 | …reason | N by “major events only” | you are filtering for bigger events |
+| A17 | …reason (when "Interkingdom & Wars" is unticked) | you are filtering out interkingdom events & wars | |
 | A18 | …reason | N because Kingdom events are unticked | you are filtering out events from kingdom calendars |
 | A19 | …reason | N because Baronial practices are unticked | you are filtering out events from local-group calendars |
 | A20 | …reason | N online event(s) (tick “Online” to include them) | you are filtering out online/virtual events |
@@ -77,8 +77,10 @@ have been written by an earlier AI session. Please check them.
 
 ## C. Yours (for reference — no action needed)
 
-Site notice; "Click to filter for only major events & wars (displayed with a
-larger pin)"; "The location of this event is private. Please inquire with the
+Site notice; filter checkboxes "Interkingdom & Wars · Kingdom (Events) ·
+Local (Practices)"; key caption "Kingdoms are colour-coded, with one colour
+for practices and a bolder colour for events. Hover for meaning. Click to
+filter."; "The location of this event is private. Please inquire with the
 local group."; "This group's calendar does not include precise location
 information - please check with the local group for details."; the FAQ; the
 text under the map; the Choosing Your First Event page.
